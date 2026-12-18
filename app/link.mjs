@@ -1,4 +1,4 @@
-export function campaignLink({ base, source, medium, campaign }) {
+export function campaignLink({ base, source, medium, campaign }, useUtm = true) {
   let url;
   try {
     url = new URL(base.trim());
@@ -6,9 +6,15 @@ export function campaignLink({ base, source, medium, campaign }) {
   } catch {
     return { error: 'Enter a full web address beginning with https:// or http://.' };
   }
-  for (const [key, value] of Object.entries({ source, medium, campaign })) {
-    if (!value.trim()) return { error: 'Enter a ' + key + ' to generate your code.' };
-    url.searchParams.set('utm_' + key, value.trim());
+  if (useUtm) {
+    for (const [key, value] of Object.entries({ source, medium, campaign })) {
+      if (!value.trim()) return { error: 'Enter a ' + key + ' to generate your code.' };
+      url.searchParams.set('utm_' + key, value.trim());
+    }
+  } else {
+    for (const key of new Set(url.searchParams.keys())) {
+      if (key.toLowerCase().startsWith('utm_')) url.searchParams.delete(key);
+    }
   }
   const href = url.href;
   // Leave room for the QR byte-mode header at medium error correction.

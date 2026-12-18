@@ -36,6 +36,7 @@ function ColorSelector({ label, color, onColor }) {
 
 export default function Generator() {
   const [fields, setFields] = useState(initial);
+  const [useUtm, setUseUtm] = useState(true);
   const [notice, setNotice] = useState('');
   const [format, setFormat] = useState('svg');
   const [exporting, setExporting] = useState(false);
@@ -48,7 +49,7 @@ export default function Generator() {
   const [gridSize, setGridSize] = useState(0);
   const qrGrid = useRef(null);
   const svg = useRef(null);
-  const { href, error } = campaignLink(fields);
+  const { href, error } = campaignLink(fields, useUtm);
   const corners = [
     { label: 'Top left', x: 4, y: 4 },
     { label: 'Top right', x: gridSize - 11, y: 4 },
@@ -122,9 +123,18 @@ export default function Generator() {
       <section>
         <h2>Campaign details</h2>
         {input('base', 'Base URL')}
-        <div className="pair">{input('source', 'Source')}{input('medium', 'Medium')}</div>
-        {input('campaign', 'Campaign')}
-        <h2 className="output">Campaign link</h2>
+        <label className="style-choice">
+          <input type="checkbox" checked={useUtm} onChange={event => {
+            setUseUtm(event.target.checked);
+            setNotice('');
+          }} />
+          Add UTM parameters
+        </label>
+        {useUtm && <>
+          <div className="pair">{input('source', 'Source')}{input('medium', 'Medium')}</div>
+          {input('campaign', 'Campaign')}
+        </>}
+        <h2 className="output">Generated link</h2>
         {href && <a className="link" href={href}>{href}</a>}
         {error && <p role="status">{error}</p>}
         <button disabled={!href} onClick={copy}>Copy link</button>
@@ -132,25 +142,6 @@ export default function Generator() {
       </section>
       <section className="preview">
         <h2>QR code</h2>
-        <label className="style-choice">Style
-          <select value={qrStyle} onChange={event => setQrStyle(event.target.value)}>
-            <option value="classic">Classic</option>
-            <option value="rounded">Rounded</option>
-          </select>
-        </label>
-        <ColorSelector label="QR color" color={qrColor} onColor={setQrColor} />
-        <label className="style-choice">
-          <input type="checkbox" checked={roundedMarkers} onChange={event => setRoundedMarkers(event.target.checked)} />
-          Round corner markers
-        </label>
-        <fieldset className="corner-colors">
-          <legend>Corner colors</legend>
-          {corners.map(({ label }) => {
-            const color = cornerColors[label] ?? qrColor;
-            return <ColorSelector key={label} label={label} color={color}
-              onColor={value => setCornerColor(label, value)} />;
-          })}
-        </fieldset>
         <div className="paper">{href ? (
           <svg ref={svg} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="QR code for the campaign link">
             <defs>
@@ -174,6 +165,28 @@ export default function Generator() {
             )}
           </svg>
         ) : <p>Complete the campaign details to preview your code.</p>}</div>
+        <details className="appearance">
+          <summary>Customize QR appearance</summary>
+          <label className="style-choice">Style
+            <select value={qrStyle} onChange={event => setQrStyle(event.target.value)}>
+              <option value="classic">Classic</option>
+              <option value="rounded">Rounded</option>
+            </select>
+          </label>
+          <ColorSelector label="QR color" color={qrColor} onColor={setQrColor} />
+          <label className="style-choice">
+            <input type="checkbox" checked={roundedMarkers} onChange={event => setRoundedMarkers(event.target.checked)} />
+            Round corner markers
+          </label>
+          <fieldset className="corner-colors">
+            <legend>Corner colors</legend>
+            {corners.map(({ label }) => {
+              const color = cornerColors[label] ?? qrColor;
+              return <ColorSelector key={label} label={label} color={color}
+                onColor={value => setCornerColor(label, value)} />;
+            })}
+          </fieldset>
+        </details>
         <label className="style-choice export-format">File format
           <select value={format} disabled={exporting} onChange={event => setFormat(event.target.value)}>
             <option value="svg">SVG</option>
